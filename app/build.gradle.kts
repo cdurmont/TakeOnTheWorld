@@ -19,9 +19,10 @@ val releaseSigning: Map<String, String>? =
 android {
     namespace = "net.durmont.takeontheworld"
     compileSdk {
-        version = release(37) {
-            minorApiLevel = 2
-        }
+        version =
+            release(37) {
+                minorApiLevel = 2
+            }
     }
 
     defaultConfig {
