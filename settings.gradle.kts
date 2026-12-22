@@ -24,3 +24,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "Take On The World"
 include(":app")
+include(":tools:geodata")
