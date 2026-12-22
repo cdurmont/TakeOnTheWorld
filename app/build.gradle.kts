@@ -7,14 +7,9 @@ plugins {
     alias(libs.plugins.firebase.appdistribution)
 }
 
-// Release signing reads the totw.* properties from ~/.gradle/gradle.properties.
-// When any of them is missing (CI, another machine), release builds are left unsigned
-// instead of failing the whole configuration, so debug builds keep working.
-val releaseSigning: Map<String, String>? =
+fun releaseSigning(): Map<String, String>? =
     listOf("storeFile", "storePassword", "keyAlias", "keyPassword")
-        .associateWith { providers.gradleProperty("totw.$it").orNull }
-        .takeIf { props -> props.values.all { it != null } }
-        ?.mapValues { (_, value) -> value!! }
+        .associateWith { propName -> providers.gradleProperty("totw.$propName").orNull ?: return null }
 
 android {
     namespace = "net.durmont.takeontheworld"
@@ -36,12 +31,13 @@ android {
     }
 
     signingConfigs {
-        if (releaseSigning != null) {
+        val signing = releaseSigning()
+        if (signing != null) {
             create("release") {
-                storeFile = file(releaseSigning.getValue("storeFile"))
-                storePassword = releaseSigning.getValue("storePassword")
-                keyAlias = releaseSigning.getValue("keyAlias")
-                keyPassword = releaseSigning.getValue("keyPassword")
+                storeFile = file(signing.getValue("storeFile"))
+                storePassword = signing.getValue("storePassword")
+                keyAlias = signing.getValue("keyAlias")
+                keyPassword = signing.getValue("keyPassword")
             }
         }
     }
