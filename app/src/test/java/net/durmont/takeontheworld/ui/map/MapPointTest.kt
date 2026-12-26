@@ -4,6 +4,7 @@ import net.durmont.takeontheworld.core.geo.GeoPoint
 import net.durmont.takeontheworld.core.geo.Lat
 import net.durmont.takeontheworld.core.geo.Lon
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Test
 
@@ -36,6 +37,29 @@ class MapPointTest {
     fun `coordinates outside the projected world are rejected`() {
         assertThrows(IllegalArgumentException::class.java) { XCoord(2.71) }
         assertThrows(IllegalArgumentException::class.java) { YCoord(-1.32) }
+    }
+
+    @Test
+    fun `geoPointAt gives back the projected point`() {
+        for (lat in -89..89) {
+            for (lon in -179..179) {
+                val point = GeoPoint(Lat(lat.toDouble()), Lon(lon.toDouble()))
+                val projected = MapPoint(point)
+                val result = checkNotNull(geoPointAt(projected.x.offset, projected.y.offset)) { "$point" }
+
+                assertEquals("$point", point.lat.degrees, result.lat.degrees, TOLERANCE)
+                assertEquals("$point", point.lon.degrees, result.lon.degrees, TOLERANCE)
+            }
+        }
+    }
+
+    @Test
+    fun `geoPointAt is null outside the world`() {
+        assertNull(geoPointAt(x = 0.0, y = 1.4))
+        assertNull(geoPointAt(x = 0.0, y = -50.0))
+        assertNull(geoPointAt(x = 2.8, y = 0.0))
+        // Inside the bounding rectangle, but beyond the curved edge of the world.
+        assertNull(geoPointAt(x = 2.6, y = 1.2))
     }
 
     private fun assertProjected(

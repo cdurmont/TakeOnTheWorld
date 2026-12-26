@@ -20,6 +20,15 @@ class Country(
         require(difficulty >= 0) { "Country ${key.code} has a negative difficulty: $difficulty" }
     }
 
+    fun contains(point: GeoPoint): Boolean {
+        for (polygon in polygons) {
+            if (polygon.contains(point)) {
+                return true
+            }
+        }
+        return false
+    }
+
     override fun equals(other: Any?): Boolean = other is Country && other.key == key
 
     override fun hashCode(): Int = key.hashCode()

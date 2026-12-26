@@ -4,4 +4,18 @@ package net.durmont.takeontheworld.core.geo
 data class Polygon(
     val exterior: Ring,
     val holes: List<Ring> = emptyList(),
-)
+) {
+    fun contains(point: GeoPoint): Boolean {
+        if (!exterior.contains(point)) {
+            return false
+        }
+
+        for (hole in holes) {
+            if (hole.contains(point)) {
+                return false
+            }
+        }
+
+        return true
+    }
+}

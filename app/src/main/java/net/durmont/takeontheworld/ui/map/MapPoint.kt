@@ -1,6 +1,8 @@
 package net.durmont.takeontheworld.ui.map
 
 import net.durmont.takeontheworld.core.geo.GeoPoint
+import net.durmont.takeontheworld.core.geo.Lat
+import net.durmont.takeontheworld.core.geo.Lon
 import kotlin.math.asin
 import kotlin.math.cos
 import kotlin.math.sin
@@ -46,6 +48,36 @@ fun MapPoint(point: GeoPoint): MapPoint {
     val y = -theta * (A1 + A2 * theta2 + A3 * theta6 + A4 * theta8)
 
     return MapPoint(XCoord(x), YCoord(y))
+}
+
+/** Inverse of the projection. Null when (x, y) is outside the world. */
+fun geoPointAt(
+    x: Double,
+    y: Double,
+): GeoPoint? {
+    if (y !in -Y_MAX..Y_MAX) return null
+
+    // Newton's method: 4 steps are enough.
+    var theta = -y
+    repeat(4) { theta -= (thetaToY(theta) + y) / thetaToSlope(theta) }
+
+    val sinLat = 2 * sin(theta) / SQRT_3
+    val lon = Math.toDegrees(SQRT_3 / 2 * x * thetaToSlope(theta) / cos(theta))
+    if (sinLat !in -1.0..1.0 || lon !in -180.0..180.0) return null
+
+    return GeoPoint(Lat(Math.toDegrees(asin(sinLat))), Lon(lon))
+}
+
+private fun thetaToY(theta: Double): Double {
+    val theta2 = theta * theta
+    val theta6 = theta2 * theta2 * theta2
+    return theta * (A1 + A2 * theta2 + A3 * theta6 + A4 * theta6 * theta2)
+}
+
+private fun thetaToSlope(theta: Double): Double {
+    val theta2 = theta * theta
+    val theta6 = theta2 * theta2 * theta2
+    return A1 + 3 * A2 * theta2 + 7 * A3 * theta6 + 9 * A4 * theta6 * theta2
 }
 
 @JvmInline
