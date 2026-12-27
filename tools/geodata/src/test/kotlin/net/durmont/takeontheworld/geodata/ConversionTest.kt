@@ -3,6 +3,7 @@ package net.durmont.takeontheworld.geodata
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonArray
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
@@ -23,6 +24,29 @@ class ConversionTest {
     @Test
     fun `the -99 placeholder becomes a missing ISO code`() {
         assertNull(toCountryRecord(json(feature(countryProperties(key = "SOL", iso = "-99")))).isoCode)
+    }
+
+    @Test
+    fun `a territory is imported but left out of the quiz`() {
+        val france = toCountryRecord(json(feature(countryProperties(key = "FRA"))))
+        assertTrue(france.inQuiz)
+        assertEquals("en France", france.placeFr)
+        assertEquals("in France", france.placeEn)
+
+        val greenland = toCountryRecord(json(feature(countryProperties(key = "GRL"))))
+        assertFalse(greenland.inQuiz)
+        assertNull(greenland.placeFr)
+        assertNull(greenland.placeEn)
+    }
+
+    @Test
+    fun `a curated name replaces the Natural Earth one, language by language`() {
+        val vatican =
+            toCountryRecord(
+                json(feature(countryProperties(key = "VAT", nameEn = "Vatican City", nameFr = "Cité du Vatican"))),
+            )
+        assertEquals("Vatican", vatican.nameFr)
+        assertEquals("Vatican City", vatican.nameEn)
     }
 
     @Test

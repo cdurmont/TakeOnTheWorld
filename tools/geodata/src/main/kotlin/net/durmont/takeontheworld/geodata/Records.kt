@@ -20,6 +20,10 @@ data class CountryRecord(
     val labelPoint: LatLon,
     val nameEn: String,
     val nameFr: String,
+    val inQuiz: Boolean,
+    /** Null when the country is not in the quiz. */
+    val placeFr: String?,
+    val placeEn: String?,
     val polygons: List<PolygonRings>,
 )
 

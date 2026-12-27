@@ -59,8 +59,11 @@ fun toCountryRecord(feature: JsonObject): CountryRecord {
                 lon = properties.getValue("LABEL_X").jsonPrimitive.double,
                 lat = properties.getValue("LABEL_Y").jsonPrimitive.double,
             ) ?: fail("label point out of range"),
-        nameEn = properties.string("NAME_EN").ifBlank { fail("empty NAME_EN") },
-        nameFr = properties.string("NAME_FR").ifBlank { fail("empty NAME_FR") },
+        nameEn = NAME_FIXES[key]?.en ?: properties.string("NAME_EN").ifBlank { fail("empty NAME_EN") },
+        nameFr = NAME_FIXES[key]?.fr ?: properties.string("NAME_FR").ifBlank { fail("empty NAME_FR") },
+        inQuiz = key !in NOT_IN_QUIZ,
+        placeFr = PLACES[key]?.fr,
+        placeEn = PLACES[key]?.en,
         polygons =
             try {
                 toPolygons(feature.getValue("geometry").jsonObject)

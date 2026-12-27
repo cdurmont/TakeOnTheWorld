@@ -14,6 +14,8 @@ class Country(
     val polygons: List<Polygon>,
     val labelPoint: GeoPoint,
     val difficulty: Int,
+    /** False for territories: drawn on the map, never asked. */
+    val inQuiz: Boolean,
 ) {
     init {
         require(polygons.isNotEmpty()) { "Country ${key.code} has no polygon" }

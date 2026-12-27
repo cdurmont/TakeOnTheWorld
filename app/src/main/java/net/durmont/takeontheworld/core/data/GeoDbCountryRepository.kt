@@ -21,7 +21,7 @@ import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
 /** Schema version written by tools/geodata (`PRAGMA user_version`). */
-private const val GEO_DB_VERSION = 1
+private const val GEO_DB_VERSION = 2
 
 /** Two little-endian float32 per point: latitude, then longitude. */
 private const val BYTES_PER_POINT = 8
@@ -52,7 +52,8 @@ class GeoDbCountryRepository(
     ): List<Country> =
         db
             .rawQuery(
-                """SELECT "key", iso_code, type, difficulty, label_lat, label_lon FROM country ORDER BY "key"""",
+                "SELECT \"key\", iso_code, type, difficulty, label_lat, label_lon, in_quiz " +
+                    "FROM country ORDER BY \"key\"",
                 null,
             ).mapRows {
                 val key = string("key")
@@ -64,6 +65,7 @@ class GeoDbCountryRepository(
                     polygons = polygonsByKey[key].orEmpty(),
                     labelPoint = GeoPoint(Lat(double("label_lat")), Lon(double("label_lon"))),
                     difficulty = int("difficulty"),
+                    inQuiz = int("in_quiz") == 1,
                 )
             }
 

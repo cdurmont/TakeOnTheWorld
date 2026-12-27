@@ -58,7 +58,19 @@ class GeoDatabaseTest {
         writeAndOpen().use { db ->
             assertEquals(listOf(listOf(SCHEMA_VERSION)), db.query("PRAGMA user_version"))
             assertEquals(
-                listOf("key", "iso_code", "type", "difficulty", "label_lat", "label_lon", "name_en", "name_fr"),
+                listOf(
+                    "key",
+                    "iso_code",
+                    "type",
+                    "difficulty",
+                    "label_lat",
+                    "label_lon",
+                    "name_en",
+                    "name_fr",
+                    "in_quiz",
+                    "place_fr",
+                    "place_en",
+                ),
                 db.query("PRAGMA table_info(country)").map { it[1] },
             )
             assertEquals(
@@ -71,9 +83,16 @@ class GeoDatabaseTest {
     @Test
     fun `countries are written, with NULL for a missing ISO code`() {
         writeAndOpen().use { db ->
-            val rows = db.query("SELECT key, iso_code, type, difficulty, name_fr FROM country ORDER BY key")
-            assertEquals(listOf("SOL", null, "COUNTRY", 2, "Somaliland"), rows[0])
-            assertEquals(listOf("ZAF", "ZA", "COUNTRY", 2, "Afrique du Sud"), rows[1])
+            val rows =
+                db.query(
+                    "SELECT key, iso_code, type, difficulty, name_fr, in_quiz, place_fr, place_en " +
+                        "FROM country ORDER BY key",
+                )
+            assertEquals(listOf("SOL", null, "COUNTRY", 2, "Somaliland", 0, null, null), rows[0])
+            assertEquals(
+                listOf("ZAF", "ZA", "COUNTRY", 2, "Afrique du Sud", 1, "en Afrique du Sud", "in South Africa"),
+                rows[1],
+            )
             assertNull(rows[0][1])
         }
     }

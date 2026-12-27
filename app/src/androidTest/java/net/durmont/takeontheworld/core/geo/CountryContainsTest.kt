@@ -37,6 +37,11 @@ class CountryContainsTest {
         assertFound(null, GeoPoint(Lat(30.0), Lon(-40.0)))
     }
 
+    @Test
+    fun theQuizHas197Countries() {
+        assertEquals(197, countries.count { it.inQuiz })
+    }
+
     private fun assertFound(
         key: String?,
         point: GeoPoint,

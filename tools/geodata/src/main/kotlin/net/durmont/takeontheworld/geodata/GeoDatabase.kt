@@ -9,7 +9,7 @@ import java.sql.Connection
 import java.sql.DriverManager
 
 /** Schema version, stored in `PRAGMA user_version`. Bump it on any schema change. */
-const val SCHEMA_VERSION = 1
+const val SCHEMA_VERSION = 2
 
 val SCHEMA =
     listOf(
@@ -22,7 +22,10 @@ val SCHEMA =
           label_lat   REAL NOT NULL,
           label_lon   REAL NOT NULL,
           name_en     TEXT NOT NULL,
-          name_fr     TEXT NOT NULL
+          name_fr     TEXT NOT NULL,
+          in_quiz     INTEGER NOT NULL,
+          place_fr    TEXT,
+          place_en    TEXT
         ) WITHOUT ROWID
         """,
         """
@@ -106,7 +109,7 @@ private fun insertCountries(
     db: Connection,
     countries: List<CountryRecord>,
 ) {
-    val countrySt = db.prepareStatement("INSERT INTO country VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
+    val countrySt = db.prepareStatement("INSERT INTO country VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
     val ringSt = db.prepareStatement("INSERT INTO ring VALUES (?, ?, ?, ?, ?)")
     countrySt.use {
         ringSt.use {
@@ -119,6 +122,9 @@ private fun insertCountries(
                 countrySt.setDouble(6, c.labelPoint.lon)
                 countrySt.setString(7, c.nameEn)
                 countrySt.setString(8, c.nameFr)
+                countrySt.setInt(9, if (c.inQuiz) 1 else 0)
+                countrySt.setString(10, c.placeFr)
+                countrySt.setString(11, c.placeEn)
                 countrySt.executeUpdate()
                 c.polygons.forEachIndexed { polygonIndex, rings ->
                     rings.forEachIndexed { ringIndex, points ->

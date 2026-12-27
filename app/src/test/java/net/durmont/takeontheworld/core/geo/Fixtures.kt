@@ -9,6 +9,7 @@ fun country(
     isoCode: String? = "FR",
     polygons: List<Polygon> = listOf(Polygon(triangle())),
     difficulty: Int = 2,
+    inQuiz: Boolean = true,
 ) = Country(
     key = CountryKey(key),
     isoCode = isoCode?.let(::IsoCode),
@@ -16,4 +17,5 @@ fun country(
     polygons = polygons,
     labelPoint = GeoPoint(Lat(0.3), Lon(0.3)),
     difficulty = difficulty,
+    inQuiz = inQuiz,
 )

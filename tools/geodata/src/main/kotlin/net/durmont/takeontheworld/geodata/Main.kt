@@ -46,6 +46,7 @@ fun main(args: Array<String>) {
     val countriesJson = fetch(COUNTRIES, cache).readText()
     val tinyJson = fetch(TINY_COUNTRIES, cache).readText()
     val result = importNaturalEarth(countriesJson, tinyJson)
+    checkCuration(result)
 
     val meta =
         mapOf(
@@ -58,6 +59,21 @@ fun main(args: Array<String>) {
         )
     writeGeoDatabase(output, result, meta)
     report(result, output)
+}
+
+/** Stops the import on a typo in the curated lists, or on a quiz country without its place. */
+private fun checkCuration(result: ImportResult) {
+    val quizKeys =
+        result.countries
+            .filter { it.inQuiz }
+            .map { it.key }
+            .toSet()
+    check(quizKeys.size == QUIZ_COUNTRY_COUNT) {
+        "${quizKeys.size} countries in the quiz, expected $QUIZ_COUNTRY_COUNT"
+    }
+    check(quizKeys == PLACES.keys) {
+        "No place for ${quizKeys - PLACES.keys}, or place outside the quiz: ${PLACES.keys - quizKeys}"
+    }
 }
 
 /** Downloads [source] into [cache] unless already there, and checks its SHA-256 in both cases. */
@@ -94,6 +110,7 @@ private fun report(
     println("Wrote $output (${output.fileSize() / 1024} KiB)")
     println("  ${result.countries.size} countries, $polygons polygons, $rings rings, $points points")
     println("  ${result.countries.count { it.isoCode == null }} countries without ISO code")
+    println("  ${result.countries.count { it.inQuiz }} countries in the quiz")
     println("  ${result.markers.size} markers")
     result.skippedMarkers.forEach { println("  skipped marker (no such country): $it") }
 }

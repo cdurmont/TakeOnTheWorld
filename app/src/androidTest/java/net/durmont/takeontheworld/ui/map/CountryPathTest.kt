@@ -63,6 +63,7 @@ class CountryPathTest {
             polygons = polygons.toList(),
             labelPoint = GeoPoint(Lat(0.0), Lon(0.0)),
             difficulty = 2,
+            inQuiz = true,
         )
 
     private fun Ring.projected(): List<Pair<Float, Float>> =
