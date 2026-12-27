@@ -38,4 +38,33 @@ class CountryTest {
         assertEquals(country(key = "FRA").hashCode(), country(key = "FRA", polygons = listOf(big)).hashCode())
         assertNotEquals(country(key = "FRA"), country(key = "BEL"))
     }
+
+    @Test
+    fun `distance is measured between label points, the same both ways`() {
+        val france = countryAt(lat = 46.696, lon = 2.552)
+        val belgium = countryAt(lat = 50.785, lon = 4.800)
+        assertEquals(484.0, france.distanceKmTo(belgium), 1.0)
+        assertEquals(484.0, belgium.distanceKmTo(france), 1.0)
+    }
+
+    @Test
+    fun `a country is at distance zero from itself`() {
+        val france = countryAt(lat = 46.696, lon = 2.552)
+        assertEquals(0.0, france.distanceKmTo(france), 0.0)
+    }
+
+    @Test
+    fun `the shortest way may cross the edge of the map`() {
+        assertEquals(222.0, countryAt(lat = 0.0, lon = 179.0).distanceKmTo(countryAt(lat = 0.0, lon = -179.0)), 1.0)
+    }
+
+    @Test
+    fun `opposite points are half the Earth apart`() {
+        assertEquals(20015.0, countryAt(lat = 0.0, lon = 0.0).distanceKmTo(countryAt(lat = 0.0, lon = 180.0)), 1.0)
+    }
+
+    private fun countryAt(
+        lat: Double,
+        lon: Double,
+    ) = country(labelPoint = GeoPoint(Lat(lat), Lon(lon)))
 }
