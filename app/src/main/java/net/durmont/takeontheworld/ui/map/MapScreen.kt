@@ -1,58 +1,42 @@
 package net.durmont.takeontheworld.ui.map
 
-import android.util.Log
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Path
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import net.durmont.takeontheworld.R
 import net.durmont.takeontheworld.core.data.CountryRepository
-import net.durmont.takeontheworld.core.geo.Country
-import net.durmont.takeontheworld.core.geo.GeoPoint
-
-private const val TAG = "MapScreen"
+import net.durmont.takeontheworld.core.geo.Language
 
 @Composable
 fun MapScreen(
     repository: CountryRepository,
     modifier: Modifier = Modifier,
+    viewModel: MapViewModel = viewModel { MapViewModel(repository) },
 ) {
-    var paths by remember { mutableStateOf<Map<Country, Path>?>(null) }
-    var selectedCountry by remember { mutableStateOf<Country?>(null) }
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
-    LaunchedEffect(repository) {
-        paths =
-            withContext(Dispatchers.Default) {
-                repository.countries().associateWith { it.toPath() }
-            }
-    }
+    val language = Language.fromCode(stringResource(R.string.names_lang))
+    val selectedCountry = uiState.selectedCountry
 
-    val loadedPaths = paths
-    if (loadedPaths == null) {
+    val loadedPaths = uiState.paths
+    val camera = uiState.camera
+    if (loadedPaths == null || camera == null) {
         CircularProgressIndicator(modifier)
     } else {
         WorldMap(
+            camera = camera,
             countryMap = loadedPaths,
             selectedCountry = selectedCountry,
-            onTap = { selectedCountry = findCountry(loadedPaths.keys, it) },
+            selectedName = selectedCountry?.let { uiState.names[it.key]?.inLanguage(language) },
+            onTap = viewModel::onTap,
+            onTransform = viewModel::onTransform,
             modifier = modifier,
         )
     }
-}
-
-private fun findCountry(
-    countries: Collection<Country>,
-    geoPoint: GeoPoint?,
-): Country? {
-    if (geoPoint == null) return null
-
-    val country = countries.find { it.contains(geoPoint) }
-    Log.d(TAG, "Tapped country: ${country?.key?.code}")
-    return country
 }

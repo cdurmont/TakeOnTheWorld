@@ -9,6 +9,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import net.durmont.takeontheworld.core.geo.Country
 import net.durmont.takeontheworld.core.geo.CountryKey
+import net.durmont.takeontheworld.core.geo.CountryName
 import net.durmont.takeontheworld.core.geo.CountryType
 import net.durmont.takeontheworld.core.geo.GeoPoint
 import net.durmont.takeontheworld.core.geo.IsoCode
@@ -31,20 +32,35 @@ class GeoDbCountryRepository(
 ) : CountryRepository {
     private val mutex = Mutex()
     private var cache: List<Country>? = null
+    private var namesCache: Map<CountryKey, CountryName>? = null
 
     override suspend fun countries(): List<Country> =
         mutex.withLock {
-            cache ?: withContext(Dispatchers.IO) { load() }.also { cache = it }
+            cache ?: read { db -> readCountries(db, readPolygons(db)) }.also { cache = it }
         }
 
-    private fun load(): List<Country> =
-        openDatabase().use { db ->
-            check(db.version == GEO_DB_VERSION) {
-                "geo.db has schema version ${db.version}, expected $GEO_DB_VERSION"
-            }
-            val polygonsByKey = readPolygons(db)
-            readCountries(db, polygonsByKey)
+    override suspend fun countryNames(): Map<CountryKey, CountryName> =
+        mutex.withLock {
+            namesCache ?: read(::readNames).also { namesCache = it }
         }
+
+    /** Opens geo.db on the IO dispatcher, checks its version, then runs [block] on it. */
+    private suspend fun <T> read(block: (SQLiteDatabase) -> T): T =
+        withContext(Dispatchers.IO) {
+            openDatabase().use { db ->
+                check(db.version == GEO_DB_VERSION) {
+                    "geo.db has schema version ${db.version}, expected $GEO_DB_VERSION"
+                }
+                block(db)
+            }
+        }
+
+    private fun readNames(db: SQLiteDatabase): Map<CountryKey, CountryName> =
+        db
+            .rawQuery("SELECT \"key\", name_en, name_fr FROM country", null)
+            .mapRows {
+                CountryKey(string("key")) to CountryName(english = string("name_en"), french = string("name_fr"))
+            }.toMap()
 
     private fun readCountries(
         db: SQLiteDatabase,

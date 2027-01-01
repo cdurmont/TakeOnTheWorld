@@ -1,5 +1,6 @@
 package net.durmont.takeontheworld.ui.map
 
+import androidx.compose.ui.geometry.Offset
 import net.durmont.takeontheworld.core.geo.GeoPoint
 import net.durmont.takeontheworld.core.geo.Lat
 import net.durmont.takeontheworld.core.geo.Lon
@@ -20,22 +21,20 @@ private const val A4 = 0.003796
 
 private val SQRT_3 = sqrt(3.0)
 
-/**
- * A point on the projected map. The origin is at lat 0, lon 0; [y] grows southwards, as on screen:
- * drawing the map only takes a scale and a translation, no flip.
- */
-data class MapPoint(
-    val x: XCoord,
-    val y: YCoord,
-)
+/** A position on the flat map, in map units. A plain [Offset] is a position on screen, in pixels. */
+typealias MapOffset = Offset
 
 /**
- * Projects [point] with the Equal Earth projection, which preserves relative areas.
- * The sign of y is flipped compared to the published formula, see [MapPoint].
+ * Position of this point on the flat map, with the Equal Earth projection, which preserves
+ * relative areas.
+ *
+ * [MapCamera.toScreen] then gives its position on screen. The origin is
+ * at lat 0, lon 0. y grows southwards, as on screen, so its sign is flipped compared to the
+ * published formula: drawing the map only takes a scale and a translation, no flip.
  */
-fun MapPoint(point: GeoPoint): MapPoint {
-    val lat = Math.toRadians(point.lat.degrees)
-    val lon = Math.toRadians(point.lon.degrees)
+fun GeoPoint.project(): MapOffset {
+    val lat = Math.toRadians(lat.degrees)
+    val lon = Math.toRadians(lon.degrees)
 
     val theta = asin(SQRT_3 / 2 * sin(lat))
     val theta2 = theta * theta
@@ -47,14 +46,13 @@ fun MapPoint(point: GeoPoint): MapPoint {
             (3 * (A1 + 3 * A2 * theta2 + 7 * A3 * theta6 + 9 * A4 * theta8))
     val y = -theta * (A1 + A2 * theta2 + A3 * theta6 + A4 * theta8)
 
-    return MapPoint(XCoord(x), YCoord(y))
+    return Offset(x.toFloat(), y.toFloat())
 }
 
-/** Inverse of the projection. Null when (x, y) is outside the world. */
-fun geoPointAt(
-    x: Double,
-    y: Double,
-): GeoPoint? {
+/** Inverse of [project]. Null when [mapPoint] is outside the world. */
+fun geoPointAt(mapPoint: MapOffset): GeoPoint? {
+    val x = mapPoint.x.toDouble()
+    val y = mapPoint.y.toDouble()
     if (y !in -Y_MAX..Y_MAX) return null
 
     // Newton's method: 4 steps are enough.
@@ -78,22 +76,4 @@ private fun thetaToSlope(theta: Double): Double {
     val theta2 = theta * theta
     val theta6 = theta2 * theta2 * theta2
     return A1 + 3 * A2 * theta2 + 7 * A3 * theta6 + 9 * A4 * theta6 * theta2
-}
-
-@JvmInline
-value class XCoord(
-    val offset: Double,
-) {
-    init {
-        require(offset in -X_MAX..X_MAX) { "Map x out of range: $offset" }
-    }
-}
-
-@JvmInline
-value class YCoord(
-    val offset: Double,
-) {
-    init {
-        require(offset in -Y_MAX..Y_MAX) { "Map y out of range: $offset" }
-    }
 }

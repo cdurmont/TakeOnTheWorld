@@ -22,11 +22,11 @@ private fun Polygon.addToPath(path: Path) {
 }
 
 private fun Ring.addToPath(path: Path) {
-    val start = MapPoint(geoPoints[0])
-    path.moveTo(start.x.offset.toFloat(), start.y.offset.toFloat())
+    val start = geoPoints[0].project()
+    path.moveTo(start.x, start.y)
     for (next in geoPoints.drop(1)) {
-        val geoNext = MapPoint(next)
-        path.lineTo(geoNext.x.offset.toFloat(), geoNext.y.offset.toFloat())
+        val mapPoint = next.project()
+        path.lineTo(mapPoint.x, mapPoint.y)
     }
     path.close()
 }

@@ -7,8 +7,10 @@ plugins {
     alias(libs.plugins.firebase.appdistribution)
 }
 
+val signingProperties = listOf("storeFile", "storePassword", "keyAlias", "keyPassword")
+
 fun releaseSigning(): Map<String, String>? =
-    listOf("storeFile", "storePassword", "keyAlias", "keyPassword")
+    signingProperties
         .associateWith { propName -> providers.gradleProperty("totw.$propName").orNull ?: return null }
 
 android {
@@ -68,6 +70,16 @@ android {
         compose = true
     }
 }
+
+// Without its key, a release APK would be built unsigned, and nobody could install it.
+// Only packaging is blocked: debug builds, tests and lint still work without the key.
+val checkReleaseSigning by tasks.registering {
+    val missing = signingProperties.map { "totw.$it" }.filterNot { providers.gradleProperty(it).isPresent }
+    doLast {
+        check(missing.isEmpty()) { "Release signing: missing $missing in ~/.gradle/gradle.properties" }
+    }
+}
+tasks.named { it == "packageRelease" }.configureEach { dependsOn(checkReleaseSigning) }
 
 dependencies {
     implementation(platform(libs.androidx.compose.bom))

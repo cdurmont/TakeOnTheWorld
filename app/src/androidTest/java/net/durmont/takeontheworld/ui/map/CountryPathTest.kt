@@ -66,8 +66,7 @@ class CountryPathTest {
             inQuiz = true,
         )
 
-    private fun Ring.projected(): List<Pair<Float, Float>> =
-        geoPoints.map { MapPoint(it).run { x.offset.toFloat() to y.offset.toFloat() } }
+    private fun Ring.projected(): List<Pair<Float, Float>> = geoPoints.map { it.project() }.map { it.x to it.y }
 
     /** The points of each contour, as recorded in the path: one contour per `moveTo`. */
     private fun Path.contours(): List<List<Pair<Float, Float>>> {

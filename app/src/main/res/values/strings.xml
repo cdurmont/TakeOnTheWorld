@@ -1,3 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Default language: English. Every translatable text also goes into values-fr/strings.xml. -->
 <resources>
-    <string name="app_name">Take On The World</string>
+    <string name="app_name" translatable="false">Take On The World</string>
+    <!-- Language of the country names read from geo.db: a code of the Language enum. -->
+    <string name="names_lang">en</string>
 </resources>
