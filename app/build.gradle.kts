@@ -55,9 +55,10 @@ android {
                 releaseNotesFile = "app/release-notes.txt"
             }
 
+            // R8 on the whole app. Do not limit it with packageScope (experimental): with AGP 9.5.3, it
+            // broke the Kotlin library, and the app crashed at startup with an IllegalAccessError.
             optimization {
                 enable = true
-                packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")
             }
         }
     }
